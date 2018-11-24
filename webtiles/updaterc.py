@@ -114,7 +114,7 @@ def main():
     known_servers = {
         "cao" : ("ws://crawl.akrasiac.org:8080/socket", 1),
         "cbro" : ("ws://crawl.berotato.org:8080/socket", 1),
-        "cjr" : ("wss://crawl.jorgrun.rocks:8081/socket", 1),
+        "cko" : ("wss://crawl.kelbi.org:8081/socket", 1),
         "cpo" : ("wss://crawl.project357.org/socket", 2),
         "cue" : ("wss://underhound.eu:8080/socket", 1),
         "cwz" : ("ws://webzook.net:8080/socket", 1),
