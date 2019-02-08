@@ -59,7 +59,7 @@ class RCUpdater(WebTilesConnection):
             for game in self.update_games:
                 matching_game = None
                 for server_game in self.games:
-                    game_pattern = r"DCSS.*{}".format(game)
+                    game_pattern = r"(DCSS)?.*{}".format(game)
                     match = re.search(game_pattern, server_game,
                                       flags=re.IGNORECASE)
                     if match:
