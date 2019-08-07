@@ -7,7 +7,7 @@ This is a simple client library for the WebTiles server protocol for the game
 Dependencies
 ------------
 
-* Python 3.3 or later
+* Python 3.5 or later
 * asyncio module (3.4.3 tested)
 * websockets module (3.0 tested)
 

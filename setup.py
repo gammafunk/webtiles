@@ -21,9 +21,6 @@ setup(
     author='gammafunk',
     author_email='gammafunk@gmail.com',
     packages=['webtiles'],
-    extras_require={
-        ':python_version=="3.3"': ['asyncio'],
-    },
     entry_points={
         'console_scripts': [
             'update-dcss-rc=webtiles.updaterc:main',
@@ -36,8 +33,6 @@ setup(
         "License :: OSI Approved :: GNU General Public License v2 (GPLv2)",
         "Operating System :: OS Independent",
         "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.3",        
-        "Programming Language :: Python :: 3.4",
         "Programming Language :: Python :: 3.5",
     ],
     platforms='all',    

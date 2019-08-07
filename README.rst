@@ -7,7 +7,7 @@ game `Dungeon Crawl: Stone Soup <http://crawl.develz.org/>`__.
 Dependencies
 ------------
 
--  Python 3.3 or later
+-  Python 3.5 or later
 -  asyncio module (3.4.3 tested)
 -  websockets module (3.0 tested)
 
@@ -20,7 +20,7 @@ from the github repo:
 
 ::
 
-    pip3 install --user git+https://github.com/gammafunk/webtiles.git
+   pip3 install --user git+https://github.com/gammafunk/webtiles.git
 
 The library will be available on PyPI when it reaches a more
 feature-complete state.

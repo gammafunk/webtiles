@@ -31,24 +31,21 @@ class RCUpdater(WebTilesConnection):
         self.update_games = update_games
         self.rc_text = rc_text
 
-    @asyncio.coroutine
-    def start(self):
+    async def start(self):
         """Connect to the WebTiles server, then proceed to read and handle
-        messages. When the game list is received, try to update the RC file.
+        messages. When the game list is received, try to update the RC file."""
 
-        """
-
-        yield from self.connect(self.websocket_url, self.username,
+        await self.connect(self.websocket_url, self.username,
                                 self.password, self.protocol_version)
 
         while True:
-            messages = yield from self.read()
+            messages = await self.read()
 
             if not messages:
                 return
 
             for message in messages:
-                yield from self.handle_message(message)
+                await self.handle_message(message)
 
             # Do the updates only after the game data is received from the
             # server.
@@ -67,27 +64,26 @@ class RCUpdater(WebTilesConnection):
                         break
 
                 if not matching_game:
-                    yield from self.disconnect()
+                    await self.disconnect()
                     raise Exception("Game {} not found on server".format(game))
 
                 matching_games[game] = server_game
 
             for game in self.update_games:
-                yield from self.update_rc(self.games[matching_games[game]],
+                await self.update_rc(self.games[matching_games[game]],
                                           self.rc_text)
-            yield from self.disconnect()
+            await self.disconnect()
             return
 
-    def handle_message(self, message):
-        yield from super().handle_message(message)
+    async def handle_message(self, message):
+        await super().handle_message(message)
 
         if message["msg"] == "login_fail":
-            yield from self.disconnect()
+            await self.disconnect()
             raise Exception("Login failed.")
 
 
-@asyncio.coroutine
-def run_updates(servers, username, password, update_games, rc_text):
+async def run_updates(servers, username, password, update_games, rc_text):
     """Handle the update to each server."""
 
     for server in servers:
@@ -98,7 +94,7 @@ def run_updates(servers, username, password, update_games, rc_text):
                             update_games, rc_text)
 
         try:
-            yield from updater.start()
+            await updater.start()
         except Exception as e:
             err_reason = type(e).__name__
             if e.args:

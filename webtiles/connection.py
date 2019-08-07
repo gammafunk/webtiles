@@ -1,5 +1,4 @@
-"""
-A WebTiles library for python
+""" A WebTiles library for python
 
 """
 
@@ -58,8 +57,7 @@ class WebTilesConnection():
         self.lobby_complete = None
         self.protocol_version = None
 
-    @asyncio.coroutine
-    def connect(self, websocket_url, username=None, password=None,
+    async def connect(self, websocket_url, username=None, password=None,
                 protocol_version=1, *args, **kwargs):
         """Connect to the given websocket URL with optional credentials. Use a
         value of 2 for `protocol_version` on servers running the
@@ -72,16 +70,15 @@ class WebTilesConnection():
         if self.connected():
             raise WebTilesError("Attempted to connect when already connected.")
 
-        self.websocket = yield from websockets.connect(websocket_url, *args,
-                                                       **kwargs)
+        self.websocket = await websockets.connect(websocket_url, *args,
+                **kwargs)
         self.protocol_version = protocol_version
 
         if username:
-            yield from self.send_login(username, password)
+            await self.send_login(username, password)
             self.login_user = username
 
-    @asyncio.coroutine
-    def send_login(self, username, password):
+    async def send_login(self, username, password):
         """Send the login message. This is usally called by `connect()`, but
         the `send_login()` method can be used to authenticate after connecting
         without credentials. The `logged_in` property will only be True after
@@ -96,7 +93,7 @@ class WebTilesConnection():
         # future.
         if self.protocol_version >= 2:
             msg["rememberme"] = False
-        yield from self.send(msg)
+        await self.send(msg)
 
         self.logged_in = False
         self.login_user = username
@@ -106,12 +103,11 @@ class WebTilesConnection():
 
         return self.websocket and self.websocket.open
 
-    @asyncio.coroutine
-    def disconnect(self):
+    async def disconnect(self):
         """Close the websocket if it's open and reset the connection state."""
 
         if self.websocket:
-            yield from self.websocket.close()
+            await self.websocket.close()
         self.websocket = None
         self.logged_in = False
         self.games = {}
@@ -119,15 +115,14 @@ class WebTilesConnection():
         self.lobby_complete = None
         self.protocol_version = None
 
-    @asyncio.coroutine
-    def read(self):
+    async def read(self):
         """Read a WebSocket message, returning a list of message dictionaries.
         Each dict will have a "msg" component with the type of message along
         with any other message-specific details. The message will have. Returns
         None if we can't parse the JSON, since some older game versions send
         bad messages we need to ignore."""
 
-        comp_data = yield from self.websocket.recv()
+        comp_data = await self.websocket.recv()
         comp_data += bytes([0, 0, 255, 255])
         json_message = self.decomp.decompress(comp_data)
         json_message = json_message.decode("utf-8")
@@ -159,8 +154,7 @@ class WebTilesConnection():
             if entry["username"] == username and entry["game_id"] == game_id:
                 return entry
 
-    @asyncio.coroutine
-    def update_rc(self, game_id, rc_text):
+    async def update_rc(self, game_id, rc_text):
         """Update the user's RC file on the server. If the connection isn't
         logged in, raise an exception."""
 
@@ -168,12 +162,11 @@ class WebTilesConnection():
             raise WebTilesError(
                 "Attempted to send RC update when not logged in")
 
-        yield from self.send({"msg" : "set_rc",
-                              "game_id" : game_id,
-                              "contents" : rc_text})
+        await self.send({"msg"      : "set_rc",
+                         "game_id"  : game_id,
+                         "contents" : rc_text})
 
-    @asyncio.coroutine
-    def get_rc(self, game_id):
+    async def get_rc(self, game_id):
         """Get the user's RC file for the given game on the server. If the
         connection isn't logged in, raise an exception.
 
@@ -184,18 +177,17 @@ class WebTilesConnection():
         if not self.logged_in:
             raise WebTilesError("Attempted to get RC when not logged in")
 
-        yield from self.send({"msg" : "get_rc", "game_id" : game_id})
+        await self.send({"msg" : "get_rc", "game_id" : game_id})
 
 
-    @asyncio.coroutine
-    def send(self, message):
+    async def send(self, message):
         """Send a message dictionary to the server. The message should be a
         dict with a 'msg' key having a webtiles message type."""
 
         if "msg" not in message:
             raise WebTilesError("Message dict must contain a 'msg' key")
 
-        yield from self.websocket.send(json.dumps(message))
+        await self.websocket.send(json.dumps(message))
 
     def remove_lobby_entry(self, process_id):
         """Remove a lobby entry with the given process id. This id is included
@@ -220,8 +212,7 @@ class WebTilesConnection():
             else:
                 self.lobby_entries.append(entry)
 
-    @asyncio.coroutine
-    def handle_message(self, message):
+    async def handle_message(self, message):
         """Given a response message dictionary, handle the message. Returns
         True if the message is handled by this handler. This method can be
         extended in derived classes to handle other message types or to
@@ -234,7 +225,7 @@ class WebTilesConnection():
         authentication is rejected."""
 
         if message["msg"] == "ping":
-            yield from self.send({"msg" : "pong"})
+            await self.send({"msg" : "pong"})
             return True
 
         if message["msg"] == "login_success":
@@ -310,9 +301,8 @@ class WebTilesGameConnection(WebTilesConnection):
         self.game_id = None
         self.spectators = set()
 
-    @asyncio.coroutine
-    def disconnect(self):
-        yield from super().disconnect()
+    async def disconnect(self):
+        await super().disconnect()
         self.watching = False
         self.player = None
         self.game_id = None
@@ -338,8 +328,7 @@ class WebTilesGameConnection(WebTilesConnection):
 
         return (sender, html.unescape(chat_text))
 
-    @asyncio.coroutine
-    def send_chat(self, chat_text):
+    async def send_chat(self, chat_text):
         """Send a WebTiles chat message. Here `chat_text` should be a simple
         string."""
 
@@ -351,27 +340,25 @@ class WebTilesGameConnection(WebTilesConnection):
             raise WebTilesError(
                 "Attempted to send chat message when not logged in.")
 
-        yield from self.send({"msg" : "chat_msg", "text" : chat_text})
+        await self.send({"msg" : "chat_msg", "text" : chat_text})
 
-    @asyncio.coroutine
-    def send_watch_game(self, username, game_id):
+    async def send_watch_game(self, username, game_id):
         """Attempt to watch the given game. After calling this method, the
         connection won't be in a 'watching' state until it receives a watch
         acknowledgement from the WebTiles server."""
 
-        yield from self.send({"msg"      : "watch",
-                              "username" : username})
+        await self.send({"msg"      : "watch",
+                         "username" : username})
         self.player = username
         self.game_id = game_id
         self.watching = False
 
-    @asyncio.coroutine
-    def send_stop_watching(self):
+    async def send_stop_watching(self):
         """Send a message telling the server to stop watching this game, this
         preventing it from sending further messages related to the current
         game. This will work even if no game is currently being watched."""
 
-        yield from self.send({"msg" : "go_lobby"})
+        await self.send({"msg" : "go_lobby"})
         self.watching = False
         self.player = None
         self.game_id = None
@@ -393,8 +380,7 @@ class WebTilesGameConnection(WebTilesConnection):
             if entry["name"] != self.login_user:
                 self.spectators.add(entry["name"])
 
-    @asyncio.coroutine
-    def handle_message(self, message):
+    async def handle_message(self, message):
         """In addition to the messages handled by `WebTilesConnection`, this
         method handles "watching_started", used to indicate that we
         successfully watched a game, "update_spectators", used to provide us
@@ -405,7 +391,7 @@ class WebTilesGameConnection(WebTilesConnection):
         method, but `parse_chat_message()` is available in this class to parse
         these."""
 
-        handled = yield from super().handle_message(message)
+        handled = await super().handle_message(message)
         if handled:
             return True
 
