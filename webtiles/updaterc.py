@@ -114,7 +114,7 @@ def main():
         "cpo" : ("wss://crawl.project357.org/socket", 2),
         "cue" : ("wss://underhound.eu:8080/socket", 1),
         "cwz" : ("ws://webzook.net:8080/socket", 1),
-        "cxc" : ("ws://crawl.xtahua.com:8080/socket", 1),
+        "cxc" : ("wss://crawl.xtahua.com/socket", 1),
         "lld" : ("ws://lazy-life.ddo.jp:8080/socket", 1),
     }
     server_codes = ", ".join(sorted(known_servers.keys()))
