@@ -21,8 +21,7 @@ class WebTilesConnection():
     and extend `handle_message()` to handle additional message types or process
     those that `WebTilesConnection` already handles. This class handles
     connecting, logging in, getting a list of games, lobby data, and setting rc
-    files. It has preliminary support for the second-version protocol used by
-    the webtiles-changes branch, but not all functionality is implemented.
+    files.
 
     The `websocket` property holds the websocket instance of the current
     connection. When logged in through either `connect()` or `send_login()`,
@@ -38,10 +37,8 @@ class WebTilesConnection():
     add the key 'time_last_update' with the time of the last update to the
     entry.
 
-    Under the v1 protocol, `lobby_complete` will be True when the server
-    indicates that it's sent a complete set of entries. Under v2 of the
-    protocol, lobbies are sent in batches as necessary, so `lobby_complete` not
-    needed and always None.
+    `lobby_complete` will be True when the server indicates that it's sent a
+    complete set of entries.
 
     Some errors will raise `WebTilesError`, where the first exception argument
     will be an error message."""
@@ -55,14 +52,11 @@ class WebTilesConnection():
         self.games = {}
         self.lobby_entries = []
         self.lobby_complete = None
-        self.protocol_version = None
 
     async def connect(self, websocket_url, username=None, password=None,
-                protocol_version=1, *args, **kwargs):
-        """Connect to the given websocket URL with optional credentials. Use a
-        value of 2 for `protocol_version` on servers running the
-        webtiles-changes branch. Additional arguments are passed to
-        `webscokets.connect()`."""
+            *args, **kwargs):
+        """Connect to the given websocket URL with optional credentials.
+        Additional arguments are passed to `webscokets.connect()`."""
 
         if username and not password:
             raise WebTilesError("Username given but no password given.")
@@ -72,7 +66,6 @@ class WebTilesConnection():
 
         self.websocket = await websockets.connect(websocket_url, *args,
                 **kwargs)
-        self.protocol_version = protocol_version
 
         if username:
             await self.send_login(username, password)
@@ -88,11 +81,8 @@ class WebTilesConnection():
         msg = {"msg" : "login",
                "username" : username,
                "password" : password}
-        # XXX We don't yet support cookie login in any protocol. This isn't
-        # useful for any project using the library right now, but may be in the
-        # future.
-        if self.protocol_version >= 2:
-            msg["rememberme"] = False
+        # XXX We don't yet support cookie login. This isn't useful for any
+        # project using the library right now, but may be in the future.
         await self.send(msg)
 
         self.logged_in = False
@@ -113,7 +103,6 @@ class WebTilesConnection():
         self.games = {}
         self.lobby_entries = []
         self.lobby_complete = None
-        self.protocol_version = None
 
     async def read(self):
         """Read a WebSocket message, returning a list of message dictionaries.
@@ -191,8 +180,7 @@ class WebTilesConnection():
 
     def remove_lobby_entry(self, process_id):
         """Remove a lobby entry with the given process id. This id is included
-        in a "lobby_remove" message (v1 protocol) or as the "remove" key value
-        of a "lobby" message (v2 protocol)."""
+        in a "lobby_remove" message."""
 
         for entry in self.lobby_entries:
             if entry["id"] == process_id:
@@ -232,40 +220,25 @@ class WebTilesConnection():
             self.logged_in = True
             return True
 
-        if self.protocol_version <= 1:
-            if message["msg"] == "lobby_entry":
-                self.update_lobby_entries([message])
+        if message["msg"] == "lobby_entry":
+            self.update_lobby_entries([message])
 
-            if message["msg"] == "lobby_remove":
-                self.remove_lobby_entry(message["id"])
-                return True
+        if message["msg"] == "lobby_remove":
+            self.remove_lobby_entry(message["id"])
+            return True
 
-            if message["msg"] == "lobby_complete":
-                self.lobby_complete = True
-                return True
+        if message["msg"] == "lobby_complete":
+            self.lobby_complete = True
+            return True
 
-            if message["msg"] == "set_game_links":
-                game_pattern = r'<a href="#play-([^"]+)">([^>]+)</a>'
-                self.games = {}
-                for m in re.finditer(game_pattern, message["content"]):
-                    game_id = m.group(1)
-                    game_name = m.group(2)
-                    self.games[game_name] = game_id
-                return True
-
-        elif self.protocol_version >= 2:
-            if message["msg"] == "lobby":
-                if "entries" in message:
-                    self.update_lobby_entries(message["entries"])
-                if "remove" in message:
-                    self.remove_lobby_entry(message["remove"])
-                return True
-
-            if message["msg"] == "game_info":
-                for game in message["games"]:
-                    self.games[game["name"]] = game["id"]
-
-                return True
+        if message["msg"] == "set_game_links":
+            game_pattern = r'<a href="#play-([^"]+)">([^>]+)</a>'
+            self.games = {}
+            for m in re.finditer(game_pattern, message["content"]):
+                game_id = m.group(1)
+                game_name = m.group(2)
+                self.games[game_name] = game_id
+            return True
 
         if message["msg"] == "lobby_clear":
             self.lobby_entries = []
@@ -312,19 +285,15 @@ class WebTilesGameConnection(WebTilesConnection):
         """Parse a game chat message, returning a tuple with the sender's
         username and the chat text. HTML entities in the text are decoded."""
 
-        if self.protocol_version <= 1:
-            # Remove html formatting
-            msg_pattern = r'<span[^>]+>([^<]+)</span>: <span[^>]+>([^<]+)</span>'
-            match = re.match(msg_pattern, message["content"])
-            if not match:
-                raise WebTilesError("Unable to parse chat message: %s",
-                                    message["content"])
+        # Remove html formatting
+        msg_pattern = r'<span[^>]+>([^<]+)</span>: <span[^>]+>([^<]+)</span>'
+        match = re.match(msg_pattern, message["content"])
+        if not match:
+            raise WebTilesError("Unable to parse chat message: %s",
+                                message["content"])
 
-            sender = match.group(1)
-            chat_text = match.group(2)
-        else:
-            sender = message["sender"]
-            chat_text = message["text"]
+        sender = match.group(1)
+        chat_text = match.group(2)
 
         return (sender, html.unescape(chat_text))
 
@@ -363,7 +332,7 @@ class WebTilesGameConnection(WebTilesConnection):
         self.player = None
         self.game_id = None
 
-    def parse_v1_spectator_message(self, message):
+    def parse_spectator_message(self, message):
         # Strip of html tags from names
         names = re.sub(r'</?(a|span)[^>]*>', "", message["names"])
         # Ignore the Anons.
@@ -374,18 +343,12 @@ class WebTilesGameConnection(WebTilesConnection):
             if n != self.login_user:
                 self.spectators.add(n)
 
-    def parse_v2_spectator_message(self, message):
-        self.spectators = set()
-        for entry in message["spectators"]:
-            if entry["name"] != self.login_user:
-                self.spectators.add(entry["name"])
-
     async def handle_message(self, message):
         """In addition to the messages handled by `WebTilesConnection`, this
         method handles "watching_started", used to indicate that we
         successfully watched a game, "update_spectators", used to provide us
-        with the list of current game spectators, and the "go_lobby" (or "go"
-        in v2 of the protocol) and "game_ended" messages when watching stops.
+        with the list of current game spectators, and the "go_lobby" and
+        "game_ended" messages when watching stops.
 
         Chat messages have a message type of "chat" and are not handled by this
         method, but `parse_chat_message()` is available in this class to parse
@@ -400,10 +363,7 @@ class WebTilesGameConnection(WebTilesConnection):
             return True
 
         if message["msg"] == "update_spectators":
-            if self.protocol_version <= 1:
-                self.parse_v1_spectator_message(message)
-            else:
-                self.parse_v2_spectator_message(message)
+            self.parse_spectator_message(message)
             return True
 
         # Messages here truly shouldn't happen until we've
@@ -411,11 +371,7 @@ class WebTilesGameConnection(WebTilesConnection):
         if not self.watching:
             return False
 
-        if (message["msg"] == "game_ended"
-            # v1 of the protocol
-            or message["msg"] == "go_lobby"
-            # v2 protocol
-            or message["msg"] == "go" and message["path"] == "/"):
+        if message["msg"] == "game_ended" or message["msg"] == "go_lobby":
             self.watching = False
             self.player = None
             self.game_id = None

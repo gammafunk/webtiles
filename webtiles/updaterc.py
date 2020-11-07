@@ -21,13 +21,12 @@ _log.addHandler(logging.StreamHandler())
 
 class RCUpdater(WebTilesConnection):
 
-    def __init__(self, websocket_url, username, password, protocol_version,
-                 update_games, rc_text):
+    def __init__(self, websocket_url, username, password, update_games,
+            rc_text):
         super().__init__()
         self.websocket_url = websocket_url
         self.username = username
         self.password = password
-        self.protocol_version = protocol_version
         self.update_games = update_games
         self.rc_text = rc_text
 
@@ -35,8 +34,7 @@ class RCUpdater(WebTilesConnection):
         """Connect to the WebTiles server, then proceed to read and handle
         messages. When the game list is received, try to update the RC file."""
 
-        await self.connect(self.websocket_url, self.username,
-                                self.password, self.protocol_version)
+        await self.connect(self.websocket_url, self.username, self.password)
 
         while True:
             messages = await self.read()
@@ -83,15 +81,13 @@ class RCUpdater(WebTilesConnection):
             raise Exception("Login failed.")
 
 
-async def run_updates(servers, username, password, update_games, rc_text):
+async def run_updates(urls, username, password, update_games, rc_text):
     """Handle the update to each server."""
 
-    for server in servers:
-        url, protocol_version = server
+    for url in urls:
         hostname = urlparse(url).hostname
         _log.info("Updating server %s", hostname)
-        updater = RCUpdater(url, username, password, protocol_version,
-                            update_games, rc_text)
+        updater = RCUpdater(url, username, password, update_games, rc_text)
 
         try:
             await updater.start()
@@ -107,26 +103,23 @@ async def run_updates(servers, username, password, update_games, rc_text):
 
 def main():
     # Each entry is a tuple with url and protocol version.
-    known_servers = {
-        "cao" : ("ws://crawl.akrasiac.org:8080/socket", 1),
-        "cbro" : ("ws://crawl.berotato.org:8080/socket", 1),
-        "cko" : ("wss://crawl.kelbi.org/socket", 1),
-        "cpo" : ("wss://crawl.project357.org/socket", 2),
-        "cue" : ("wss://underhound.eu:8080/socket", 1),
-        "cwz" : ("ws://webzook.net:8080/socket", 1),
-        "cxc" : ("wss://crawl.xtahua.com/socket", 1),
-        "lld" : ("ws://lazy-life.ddo.jp:8080/socket", 1),
+    server_urls = {
+        'cao'  : 'ws://crawl.akrasiac.org:8080/socket',
+        'cbr2' : 'wss://cbro.berotato.org:8443/socket',
+        'cko'  : 'wss://crawl.kelbi.org/socket',
+        'cpo'  : 'wss://crawl.project357.org/socket',
+        'cue'  : 'wss://underhound.eu:8080/socket',
+        'cwz'  : 'ws://webzook.net:8080/socket',
+        'cxc'  : 'wss://crawl.xtahua.com/socket',
+        'lld'  : 'ws://lazy-life.ddo.jp:8080/socket',
     }
-    server_codes = ", ".join(sorted(known_servers.keys()))
+    server_codes = ", ".join(sorted(server_urls.keys()))
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("servers", nargs='+',
-                        metavar=("<server-name|v<N>+url>"),
-                        help=("Servers to update, each a "
-                              "v<protocol-number>+websocket-url pair "
-                              "(protocol optional) or one of of the "
-                              "following server names: {}".format(
-                                  server_codes)))
+                        metavar=("<server-name|url>"),
+                        help=("Servers to update, each a websocket URL or one "
+                            f"of the following server names: {server_codes}"))
     parser.add_argument("-f", dest="rc_file", metavar="<rc-file>",
                         default=None, help="The rc file to use.")
     parser.add_argument("-u", dest="username", metavar="<username>",
@@ -148,17 +141,13 @@ def main():
             _log.error("No Crawl RC found and none given with -f")
             sys.exit(1)
 
-    update_servers = []
+    update_urls = []
     for server in args.servers:
-        match = re.match("(v([0-9]+)\+)?(wss?://.+)", server, re.I)
+        match = re.match("(wss?://.+)", server, re.I)
         if match:
-            url = match.group(3)
-            protocol_version = 1
-            if match.group(2):
-                protocol_version = int(match.group(2))
-            update_servers.append((url, protocol_version))
-        elif server in known_servers:
-            update_servers.append(known_servers[server])
+            update_urls.append(match.group(1))
+        elif server in server_urls:
+            update_urls.append(server_urls[server])
         else:
             _log.error("Unrecognized server: %s", server)
             sys.exit(1)
@@ -188,5 +177,5 @@ def main():
     _log.info("Updating RC of user %s for game(s): %s", username,
               ", ".join(update_games))
     ioloop = asyncio.get_event_loop()
-    ioloop.run_until_complete(run_updates(update_servers, username, password,
+    ioloop.run_until_complete(run_updates(update_urls, username, password,
                                           update_games, rc_text))
