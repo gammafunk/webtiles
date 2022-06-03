@@ -7,7 +7,7 @@ functionality to support the [beem](https://github.com/gammafunk/beem),
 [Cerebot](https://github.com/gammafunk/cerebot), and
 [LomLobot](https://github.com/gammafunk/lomlobot) projects. It handles the
 basics of connecting, authentication, reading/sending JSON messages, getting
-game types, updating RC files, updating lobby data, and watching games.
+game types, updating RC files, updating lobby data, watching and playing games.
 
 Dependencies
 ------------
@@ -29,7 +29,8 @@ Documentation
 See the pydoc for [connection.py](webtiles/connection.py) and
 [client.py](webtiles/client.py). Also see the RC update script in
 [updaterc.py](webtiles/updaterc.py), which is installed by `pip3`
-`update-dcss-rc`.
+`update-dcss-rc`, as well as [gameclient.py](webtiles/gameclient.py), which is
+installed as `webtiles-client`.
 
 The `WebTilesClient` class provides a basic WebTiles client. It uses the
 `WebTilesConnection` class handle details of the WebTiles websocket and JSON

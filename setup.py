@@ -23,6 +23,7 @@ setup(
     entry_points={
         'console_scripts': [
             'update-dcss-rc=webtiles.updaterc:main',
+            'webtiles-client=webtiles.gameclient:main',
         ],
     },
     classifiers=[

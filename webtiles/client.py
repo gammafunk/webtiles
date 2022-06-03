@@ -36,10 +36,11 @@ class WebTilesClient(WebTilesConnection):
 
         self.login_request_time = None
         self.watch_request_time = None
+        self.play_request_time = None
 
     def __init__(self, websocket_url, *args, username=None, password=None,
-            watch_player=None, stop_on_error=True, reconnect_wait=10,
-            timeout=10, **kwargs):
+            watch_player=None, play_game=None, stop_on_error=True,
+            reconnect_wait=10, timeout=10, **kwargs):
 
         super().__init__(*args, **kwargs)
 
@@ -50,7 +51,11 @@ class WebTilesClient(WebTilesConnection):
         self.request_username = username
         self.password = password
 
+        if watch_player and play_game:
+            raise WebTilesError("Can't request to both watch and play.")
+
         self.request_player = watch_player
+        self.request_game = play_game
 
         self.stop_on_error = stop_on_error
         self.reconnect_wait = reconnect_wait
@@ -136,7 +141,47 @@ class WebTilesClient(WebTilesConnection):
 
         await super().send_watch_player(self.request_player)
 
+        self.request_game = None
         self.watch_request_time = time.time()
+
+    def search_games(self, query):
+        """Search for a matching game in the set of games provided by the
+        server. Matches are case-insenstive, and partial matches are allowed.
+        The terms 'git' and 'trunk' seen as equivalent to each other."""
+
+        lquery = query.lower()
+        matching_game = None
+        search_git = lquery == 'git'
+        search_trunk = lquery == 'trunk'
+        for game in self.games:
+            lgame = game.lower()
+            # Exact match, takes priority over substring match
+            if (lquery == lgame
+                    or search_git and lgame == 'trunk'
+                    or search_trunk and lgame == 'git'):
+                matching_game = game
+                break
+            # Substring match, only the first substring match is used.
+            elif (not matching_game
+                    and (lquery in lgame
+                        or search_git and 'trunk' in lgame
+                        or search_trunk and 'git' in lgame)):
+                matching_game = game
+
+        return matching_game
+
+    async def send_play_game(self, game_id=None):
+
+        if game_id:
+            self.request_game = game_id
+        elif not self.request_game:
+            raise WebTilesError("No game provided.")
+
+        await super().send_play_game(game_id)
+
+        self.request_player = None
+        self.request_game = game_id
+        self.play_request_time = time.time()
 
     async def handle_pre_read(self):
 
@@ -157,6 +202,14 @@ class WebTilesClient(WebTilesConnection):
                 and ctime - self.watch_request_time >= self.timeout):
                 raise WebTilesTimeout("Watch request timed out.")
 
+        if self.logged_in and self.request_game and not self.playing:
+            if not self.play_request_time:
+                await self.send_play_game()
+                self.play_request_time = ctime
+            elif (self.play_request_time
+                    and ctime - self.play_request_time >= self.timeout):
+                raise WebTilesTimeout("Play request timed out.")
+
     async def handle_message(self, message):
 
         await super().handle_message(message)
@@ -169,6 +222,9 @@ class WebTilesClient(WebTilesConnection):
 
         elif message['msg'] == 'watching_started':
             self.watch_request_time = None
+
+        elif message['msg'] == 'game_started':
+            self.play_request_time = None
 
     async def start(self):
 

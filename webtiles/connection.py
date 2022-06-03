@@ -10,6 +10,7 @@ import websockets
 import zlib
 
 from .error import WebTilesError
+from .keyboard import convert_input_string, CrawlKeyCode
 
 _log = logging.getLogger(__name__)
 
@@ -18,7 +19,7 @@ class WebTilesConnection():
     `handle_message()` to handle additional message types or process those that
     `WebTilesConnection` already handles. This class handles the basics of the
     WebTiles JSON protocol, including logging in, handling lobby and game data,
-    getting/settig RCs, and watching players.
+    getting/settig RCs, watching players, and playing a game.
 
     It doesn't client behaviour such as running a processing loop and logging.
     See WebTilesClient for that functionality.
@@ -28,7 +29,7 @@ class WebTilesConnection():
     the `logged_in` property will be true, and `username` will hold the current
     username. The game list is only received after login, and is a dict in the
     `games` property with each key a descriptive name and each value a game
-    type id. The game id is used when setting the rc file.
+    type id. The game id is used when playing and setting the rc file.
 
     For lobby data, lobby entries are available in `lobby_entries` and can be
     retrieved by game username and game id with `get_lobby_entry()`. Each entry
@@ -62,6 +63,7 @@ class WebTilesConnection():
 
         self.watching = False
         self.player = None
+        self.playing = False
 
         self.spectators = set()
         self.reset_game_end()
@@ -209,10 +211,17 @@ class WebTilesConnection():
         if message['msg'] == 'update_spectators':
             self.parse_spectator_message(message)
 
+        if message['msg'] == 'game_started':
+            self.watching = False
+            self.playing = True
+            self.player = self.username
+            self.reset_game_end()
+
         if (message['msg'] == 'game_ended'
                 or message['msg'] == 'go_lobby'
                 or message['msg'] == 'reload_url'):
             self.watching = False
+            self.playing = False
             self.player = None
 
             if message['msg'] == 'game_ended':
@@ -312,9 +321,9 @@ class WebTilesConnection():
         """Send a WebTiles chat message. Here `chat_text` should be a simple
         string."""
 
-        if not self.watching:
-            raise WebTilesError(
-                "Attempted to send chat message when not watching a game.")
+        if not self.watching and not self.playing:
+            raise WebTilesError("Attempted to send chat message when not"
+                    " watching or playing a game.")
 
         elif not self.logged_in:
             raise WebTilesError(
@@ -340,10 +349,50 @@ class WebTilesConnection():
 
         await self.send({'msg' : 'go_lobby'})
 
+    async def send_play_game(self, game_id):
+        """Send a request to play the given game, which should be a valid game
+        id for the current server."""
 
+        if not self.logged_in:
+            raise WebTilesError("Attempted play a game when not logged in.")
 
+        elif self.playing:
+            raise WebTilesError("Attempted play a game while already playing.")
 
+        await self.send({'msg' : 'play', 'game_id' : game_id})
 
+    async def send_keycode(self, keycode):
+        """Send a keycode game input message. Must be currently playing a
+        game."""
 
+        if not self.playing:
+            raise WebTilesError("Attempted to send game keycode when not"
+                    " playing.")
 
+        await self.send({'msg' : 'key', 'keycode' : keycode})
+
+    async def send_input(self, text):
+        """Send a non-keycode game input message. Must be currently playing a
+        game."""
+
+        if not self.playing:
+            raise WebTilesError("Attempted to send game input when not"
+                    " playing.")
+
+        await self.send({'msg' : 'input', 'text' : text})
+
+    async def send_input_string(self, input_string):
+        """Convert an input string as expected by
+        `keyboard.convert_input_string` into a series of inputs that are sent
+        to WebTiles while playing a game."""
+
+        if not self.playing:
+            raise WebTilesError("Attempted to send game input when not"
+                    " playing.")
+
+        for k in convert_input_string(input_string):
+            if isinstance(k, CrawlKeyCode):
+                await self.send_keycode(k)
+            else:
+                await self.send_input(k)
 
