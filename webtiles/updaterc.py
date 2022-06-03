@@ -1,8 +1,4 @@
-#!/usr/bin/env python3
-
-"""Update RC files on a WebTiles account for a set of games and servers.
-
-"""
+"""Update RC files on a WebTiles account for a set of games and servers."""
 
 import argparse
 import asyncio
@@ -12,108 +8,69 @@ import os
 import os.path
 import re
 import sys
+
 from urllib.parse import urlparse
-from webtiles import WebTilesConnection
+
+from .client import WebTilesClient, SERVERS
+from .error import WebTilesError, WebTilesLoginError
 
 _log = logging.getLogger()
 _log.setLevel(logging.INFO)
 _log.addHandler(logging.StreamHandler())
 
-class RCUpdater(WebTilesConnection):
+class RCUpdater(WebTilesClient):
 
     def __init__(self, websocket_url, username, password, update_games,
-            rc_text):
-        super().__init__()
-        self.websocket_url = websocket_url
-        self.username = username
-        self.password = password
+            rc_text, *args, **kwargs):
+
+        super().__init__(websocket_url, username=username, password=password,
+                reconnect_wait=0, **kwargs)
+
         self.update_games = update_games
         self.rc_text = rc_text
 
-    async def start(self):
-        """Connect to the WebTiles server, then proceed to read and handle
-        messages. When the game list is received, try to update the RC file."""
+    async def handle_pre_read(self):
+        await super().handle_pre_read()
 
-        await self.connect(self.websocket_url, self.username, self.password)
-
-        while True:
-            messages = await self.read()
-
-            if not messages:
-                return
-
-            for message in messages:
-                await self.handle_message(message)
-
-            # Do the updates only after the game data is received from the
-            # server.
-            if not self.games:
-                continue
-
-            matching_games = {}
+        if self.logged_in and self.games:
+            matching_games = []
             for game in self.update_games:
-                matching_game = None
-                for server_game in self.games:
-                    game_pattern = r"(DCSS)?.*{}".format(game)
-                    match = re.search(game_pattern, server_game,
-                                      flags=re.IGNORECASE)
-                    if match:
-                        matching_game = server_game
-                        break
+                matching_game = self.search_games(game)
 
                 if not matching_game:
-                    await self.disconnect()
-                    raise Exception("Game {} not found on server".format(game))
+                    raise WebTilesError(f"Game {game} not found on server")
 
-                matching_games[game] = server_game
+                matching_games.append(matching_game)
 
-            for game in self.update_games:
-                await self.update_rc(self.games[matching_games[game]],
-                                          self.rc_text)
-            await self.disconnect()
-            return
+            for game in matching_games:
+                await self.update_rc(game, self.rc_text)
+
+            self.stop()
 
     async def handle_message(self, message):
-        await super().handle_message(message)
 
-        if message["msg"] == "login_fail":
-            await self.disconnect()
-            raise Exception("Login failed.")
+        try:
+            await super().handle_message(message)
 
+        except WebTilesLoginError:
+            self.log_error(f"Login failed for user {self.username}")
+            sys.exit(1)
 
 async def run_updates(urls, username, password, update_games, rc_text):
     """Handle the update to each server."""
 
     for url in urls:
         hostname = urlparse(url).hostname
-        _log.info("Updating server %s", hostname)
         updater = RCUpdater(url, username, password, update_games, rc_text)
+        _log.info(f"Updating server {hostname}")
 
-        try:
-            await updater.start()
-        except Exception as e:
-            err_reason = type(e).__name__
-            if e.args:
-                err_reason = e.args[0]
-            _log.error("Unable to update RC at %s: %s", url, err_reason)
-            sys.exit(1)
+        await updater.start()
 
-    _log.info("Updates complete")
+    _log.info("Updates complete.")
 
 
 def main():
-    # Each entry is a tuple with url and protocol version.
-    server_urls = {
-        'cao'  : 'ws://crawl.akrasiac.org:8080/socket',
-        'cbr2' : 'wss://cbro.berotato.org:8443/socket',
-        'cko'  : 'wss://crawl.kelbi.org/socket',
-        'cpo'  : 'wss://crawl.project357.org/socket',
-        'cue'  : 'wss://underhound.eu:8080/socket',
-        'cwz'  : 'ws://webzook.net:8080/socket',
-        'cxc'  : 'wss://crawl.xtahua.com/socket',
-        'lld'  : 'ws://lazy-life.ddo.jp:8080/socket',
-    }
-    server_codes = ", ".join(sorted(server_urls.keys()))
+    server_codes = ", ".join(sorted(SERVERS.keys()))
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("servers", nargs='+',
@@ -146,10 +103,10 @@ def main():
         match = re.match("(wss?://.+)", server, re.I)
         if match:
             update_urls.append(match.group(1))
-        elif server in server_urls:
-            update_urls.append(server_urls[server])
+        elif server.lower() in SERVERS:
+            update_urls.append(SERVERS[server.lower()])
         else:
-            _log.error("Unrecognized server: %s", server)
+            _log.error(f"Unrecognized server: {server}")
             sys.exit(1)
 
     update_games = args.games.split(",")
@@ -172,10 +129,10 @@ def main():
 
     rc_fh = open(rc_file, "rU")
     rc_text = rc_fh.read()
-    _log.info("Read %s bytes from file %s", len(rc_text), rc_file)
+    _log.info(f"Read {len(rc_text)} bytes from file {rc_file}")
 
-    _log.info("Updating RC of user %s for game(s): %s", username,
-              ", ".join(update_games))
+    _log.info(f"Updating RC of user {username} for game(s):"
+            " {}".format(", ".join(update_games)))
     ioloop = asyncio.get_event_loop()
     ioloop.run_until_complete(run_updates(update_urls, username, password,
                                           update_games, rc_text))

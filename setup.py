@@ -1,26 +1,25 @@
-from setuptools import setup, find_packages
-from codecs import open
-from os import path
+from setuptools import setup
 
-here = path.abspath(path.dirname(__file__))
+from pathlib import Path
 
-# Get the long description from the README file
-with open(path.join(here, 'README.rst'), encoding='utf-8') as f:
-    long_description = f.read()
+this_directory = Path(__file__).parent
+exec((this_directory / 'webtiles/version.py').read_text())
 
-root = path.dirname(__file__)
-with open(path.join(root, 'webtiles', 'version.py'), encoding='utf-8') as f:
-    exec(f.read())
-    
+short_description = ("A simple client library for the WebTiles server protocol"
+" of the game Dungeon Crawl: Stone Soup")
+long_description = (this_directory / "README.md").read_text()
+
 setup(
     name='webtiles',
-    version=version,
-    description='A client library for Dungeon Crawl: Stone Soup WebTiles',
+    version=__version__,
+    description=short_description,
     long_description=long_description,
+    long_description_content_type='text/markdown',
     url='https://github.com/gammafunk/webtiles',
     author='gammafunk',
     author_email='gammafunk@gmail.com',
     packages=['webtiles'],
+    setup_requires = ['websockets'],
     entry_points={
         'console_scripts': [
             'update-dcss-rc=webtiles.updaterc:main',
@@ -33,8 +32,8 @@ setup(
         "License :: OSI Approved :: GNU General Public License v2 (GPLv2)",
         "Operating System :: OS Independent",
         "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.5",
+        "Programming Language :: Python :: 3.8",
     ],
-    platforms='all',    
+    platforms='all',
     license='GPLv2',
 )

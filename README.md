@@ -1,38 +1,36 @@
 webtiles
 ========
 
-This is a simple client library for the WebTiles server protocol for the game
-[Dungeon Crawl: Stone Soup](http://crawl.develz.org/).
+A simple client library for the WebTiles server protocol of the game [Dungeon
+Crawl: Stone Soup](http://crawl.develz.org/). The library has enough
+functionality to support the [beem](https://github.com/gammafunk/beem),
+[Cerebot](https://github.com/gammafunk/cerebot), and
+[LomLobot](https://github.com/gammafunk/lomlobot) projects. It handles the
+basics of connecting, authentication, reading/sending JSON messages, getting
+game types, updating RC files, updating lobby data, and watching games.
 
 Dependencies
 ------------
 
-* Python 3.5 or later
-* asyncio module (3.4.3 tested)
-* websockets module (3.0 tested)
+* Python 3.8 or later
+* websockets module (8.1 tested)
 
 Installation
 ------------
 
-This package uses [setuptools](http://pythonhosted.org/setuptools) and can be
-installed with `pip3`. For example, for a local install from the github repo:
+The *websockets* module is available in PyPI. You can install the *webtiles*
+package directly from its repository with pip3. For example:
 
     pip3 install --user git+https://github.com/gammafunk/webtiles.git
-
-The library will be available on PyPI when it reaches a more feature-complete
-state.
 
 Documentation
 -------------
 
-See the pydoc for [connection.py](webtiles/connection.py) as well as the
-working example in [updaterc.py](webtiles/updaterc.py), which is installed by
-`pip3` as the script `update-dcss-rc`.
+See the pydoc for [connection.py](webtiles/connection.py) and
+[client.py](webtiles/client.py). Also see the RC update script in
+[updaterc.py](webtiles/updaterc.py), which is installed by `pip3`
+`update-dcss-rc`.
 
-The library is currently extremely simple, with only enough functionality to
-support the [beem](https://github.com/gammafunk/beem) and
-[LomLobot](https://github.com/gammafunk/lomlobot) projects. It can handle the
-basics of connecting, authentication, reading/sending messages, getting game
-types, updating RC files, and reading lobby data through the
-`WebTilesConnection` class, and watching games and reading/sending chat
-messages through the `WebTilesGameConnection` class.
+The `WebTilesClient` class provides a basic WebTiles client. It uses the
+`WebTilesConnection` class handle details of the WebTiles websocket and JSON
+protocol.
