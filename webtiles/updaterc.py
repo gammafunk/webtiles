@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 from .client import WebTilesClient, SERVERS
 from .error import WebTilesError, WebTilesLoginError
 
-_log = logging.getLogger()
+_log = logging.getLogger(__name__)
 _log.setLevel(logging.INFO)
 _log.addHandler(logging.StreamHandler())
 
@@ -27,25 +27,42 @@ class RCUpdater(WebTilesClient):
                 reconnect_wait=0, **kwargs)
 
         self.update_games = update_games
+        self.matching_games = None
         self.rc_text = rc_text
+
+    def log_info(self, message, *, debug=False, **kwargs):
+        super().log_info(message, debug=debug, logger=_log, **kwargs)
+
+    def log_error(self, message, *, trace=False, **kwargs):
+        super().log_info(message, trace=trace, logger=_log, **kwargs)
+
+    async def do_rc_updates(self):
+        for game in self.matching_games:
+            await self.send_set_rc(game, self.rc_text)
+            await asyncio.sleep(0.5)
+            # Check that our update was successful.
+            current_rc = await self.get_rc(game)
+            if current_rc != self.rc_text:
+                raise WebTilesError("RC data did not match after update for"
+                        " game {game}")
+
+        self.stop()
 
     async def handle_pre_read(self):
         await super().handle_pre_read()
 
-        if self.logged_in and self.games:
-            matching_games = []
+        if self.logged_in and self.games and not self.matching_games:
+            self.matching_games = []
             for game in self.update_games:
                 matching_game = self.search_games(game)
 
                 if not matching_game:
                     raise WebTilesError(f"Game {game} not found on server")
 
-                matching_games.append(matching_game)
+                self.matching_games.append(matching_game)
 
-            for game in matching_games:
-                await self.update_rc(game, self.rc_text)
+            asyncio.ensure_future(self.do_rc_updates())
 
-            self.stop()
 
     async def handle_message(self, message):
 

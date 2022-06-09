@@ -145,6 +145,16 @@ class WebTilesClient(WebTilesConnection):
         self.log_info(f"Sending message: {message}", debug=True)
         await super().send(message)
 
+    async def get_rc(self, game_id):
+        """Fetch and return the user's RC file for the given game."""
+
+        await self.send_get_rc(game_id)
+
+        while self.rcfile_contents is None:
+            await asyncio.sleep(0.5)
+
+        return self.rcfile_contents
+
     async def send_watch_player(self, username=None):
 
         if username:

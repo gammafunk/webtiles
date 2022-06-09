@@ -203,6 +203,11 @@ class WebTilesConnection():
             self.lobby_entries = []
             self.lobby_complete = False
 
+        if message['msg'] == 'rcfile_contents':
+            self.log_info(f"Got RC contents: {message['contents']}",
+                    debug=True)
+            self.rcfile_contents = message['contents']
+
         if message['msg'] == 'watching_started':
             self.watching = True
             self.player = message['username']
@@ -229,7 +234,7 @@ class WebTilesConnection():
                 self.ended_message = message['message']
                 self.ended_dump_url = message['dump']
 
-    async def update_rc(self, game_id, rc_text):
+    async def send_set_rc(self, game_id, rc_text):
         """Update the user's RC file on the server. If the connection isn't
         logged in, raise an exception."""
 
@@ -241,17 +246,14 @@ class WebTilesConnection():
                          'game_id'  : game_id,
                          'contents' : rc_text})
 
-    async def get_rc(self, game_id):
-        """Get the user's RC file for the given game on the server. If the
-        connection isn't logged in, raise an exception.
-
-        Any client using this method will need to respond to 'rcfile_contents'
-        messages from the WebTiles server, which will have the RC contents in
-        the 'contents' key of the message dict."""
+    async def send_get_rc(self, game_id):
+        """Send the 'get_rc' message to retrieve the users RC file for the
+        given game. Raises WebTilesError if not logged in."""
 
         if not self.logged_in:
             raise WebTilesError("Attempted to get RC when not logged in.")
 
+        self.rcfile_contents = None
         await self.send({'msg' : 'get_rc', 'game_id' : game_id})
 
     def get_lobby_entry(self, username, game_id=None):
