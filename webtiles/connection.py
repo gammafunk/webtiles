@@ -81,7 +81,7 @@ class WebTilesConnection():
     async def disconnect(self):
         """Close the websocket if it's open and reset the connection state."""
 
-        if self.websocket:
+        if self.websocket and self.websocket.open:
             await self.websocket.close()
 
         self.reset()
@@ -141,7 +141,7 @@ class WebTilesConnection():
         ignore."""
 
         if not self.websocket:
-            raise WebTilesError("Attempt to read when not connected.")
+            raise WebTilesError("Attempt to read when stopped.")
 
         comp_data = await self.websocket.recv()
         comp_data += bytes([0, 0, 255, 255])
