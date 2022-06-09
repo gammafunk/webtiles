@@ -36,7 +36,7 @@ class GameClient(WebTilesClient):
             initial_input, loop_condition, *args, **kwargs):
 
         super().__init__(websocket_url, username=username, password=password,
-                *args, **kwargs)
+                *args, read_wait=0, **kwargs)
 
         self.game_search = game_search
         self.loop_condition = loop_condition

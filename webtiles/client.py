@@ -41,7 +41,7 @@ class WebTilesClient(WebTilesConnection):
 
     def __init__(self, websocket_url, *args, username=None, password=None,
             watch_player=None, play_game=None, stop_on_error=True,
-            reconnect_wait=10, timeout=10, **kwargs):
+            reconnect_wait=10, timeout=10, read_wait=0.1, **kwargs):
 
         super().__init__(*args, **kwargs)
 
@@ -51,6 +51,7 @@ class WebTilesClient(WebTilesConnection):
         self.websocket_url = websocket_url
         self.request_username = username
         self.password = password
+        self.read_wait = read_wait
 
         if watch_player and play_game:
             raise WebTilesError("Can't request to both watch and play.")
@@ -351,6 +352,6 @@ class WebTilesClient(WebTilesConnection):
                         self.stop()
                         break
 
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(self.read_wait)
 
         await asyncio.sleep(0)
