@@ -158,8 +158,8 @@ def main():
     parser.add_argument('server', metavar=("<server-name|url>"),
             help=("A server, either a websocket URL or one of the following"
                 f" server names: {server_codes}"))
-    parser.add_argument('initial_input', metavar="<input>",
-            help="The input to send after game start.")
+    parser.add_argument('-i', dest='initial_input', metavar="<input>",
+            help="The input to send after game start.", default=None)
     parser.add_argument('-d', dest='debug_mode', default=False,
             action='store_true', help="Enable debug output.")
     group = parser.add_mutually_exclusive_group()
@@ -204,8 +204,6 @@ def main():
                 password = getpass.getpass("Crawl password: ")
             except:
                 sys.exit(1)
-
-    initial_input = args.initial_input
 
     client = GameClient(url, username, password, args.game, args.initial_input,
             args.loop_condition)
