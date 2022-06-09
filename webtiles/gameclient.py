@@ -16,7 +16,7 @@ from .client import WebTilesClient, SERVERS
 from .error import WebTilesError, WebTilesLoginError
 from .keyboard import convert_input_string, CrawlKeyCode
 
-_log = logging.getLogger()
+_log = logging.getLogger(__name__)
 _log.setLevel(logging.INFO)
 _log.addHandler(logging.StreamHandler())
 
@@ -87,6 +87,16 @@ class GameClient(WebTilesClient):
 
     async def handle_message(self, message):
 
+        self.log_info(f"Handle message: {message}.", debug=True)
+
+        play_request = False
+        # If we get a lobby/reload request while playing, we'll just send a new
+        # play request regardless of the cause.
+        if ((message['msg'] == 'go_lobby' or message['msg'] == 'reload_url')
+                and self.playing):
+            self.log_error("Server requests reload while playing.")
+            play_request = True
+
         try:
             await super().handle_message(message)
 
@@ -117,14 +127,29 @@ class GameClient(WebTilesClient):
                 self.log_error("Unable to send initial input")
 
         elif message['msg'] == 'game_ended':
-            self.log_info(f"Game finished. Reason: {client.ended_reason}")
-            if client.ended_dump_url:
-                client.log_info(f"Game Log: {client.ended_dump_url}")
+            reason = "None given"
+            if self.ended_reason:
+                reason = self.ended_reason
+            self.log_info(f"Game finished. Reason: {reason}")
+            if self.ended_message:
+                self.log_info(f"Game end message: \n{self.ended_message}")
+            if self.ended_dump_url:
+                self.log_info(f"Game Log: {self.ended_dump_url}")
 
-            if (loop_condition == LoopCondition.WIN
+            if (self.loop_condition == LoopCondition.WIN
                     and self.ended_reason == "won"
-                    or loop_condition == LoopCondition.NEVER):
+                    or self.loop_condition == LoopCondition.NEVER):
                 self.stop()
+            else:
+                self.reset_game_end()
+                play_request = True
+
+        if play_request:
+            # Unsetting `request_game` so we do an accurate game search instead
+            # of using a cached game id.
+            self.request_game = None
+            self.initial_input_sent = False
+            await asyncio.sleep(1)
 
 def main():
     server_codes = ", ".join(sorted(SERVERS.keys()))

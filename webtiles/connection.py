@@ -66,17 +66,17 @@ class WebTilesConnection():
         self.playing = False
 
         self.spectators = set()
-        self.reset_game_end()
-
-    def __init__(self, *args, **kwargs):
-
-        self.decomp = zlib.decompressobj(-zlib.MAX_WBITS)
-        self.reset()
 
     def reset_game_end(self):
         self.ended_reason = None
         self.ended_message = None
         self.ended_dump_url = None
+
+    def __init__(self, *args, **kwargs):
+
+        self.decomp = zlib.decompressobj(-zlib.MAX_WBITS)
+        self.reset()
+        self.reset_game_end()
 
     async def disconnect(self):
         """Close the websocket if it's open and reset the connection state."""
