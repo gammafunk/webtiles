@@ -322,6 +322,8 @@ class WebTilesClient(WebTilesConnection):
                 if self.stop_on_error:
                     self.stop()
                     break
+                else:
+                    self.reset()
 
             except Exception as e:
                 self.log_error(f"Unable to read WebSocket", trace=True)

@@ -36,7 +36,7 @@ class GameClient(WebTilesClient):
             initial_input, loop_condition, *args, **kwargs):
 
         super().__init__(websocket_url, username=username, password=password,
-                *args, read_wait=0, **kwargs)
+                *args, read_wait=0, stop_on_error=False, **kwargs)
 
         self.game_search = game_search
         self.loop_condition = loop_condition
@@ -218,11 +218,19 @@ def main():
         client.stop()
 
     loop = asyncio.get_event_loop()
+    if args.debug_mode:
+        loop.set_debug(True)
+
     for signame in ('SIGINT', 'SIGTERM'):
         loop.add_signal_handler(getattr(signal, signame),
                 functools.partial(do_exit, signame))
 
     client.log_info(f"Starting client connection to {args.server},"
             " press Ctrl+C to interrupt.")
-    loop.run_until_complete(client.start())
+    try:
+        loop.run_until_complete(client.start())
+
+    except asyncio.CancelledError:
+        pass
+
     sys.exit(0)
