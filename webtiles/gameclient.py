@@ -17,8 +17,6 @@ from .error import WebTilesError, WebTilesLoginError
 from .keyboard import convert_input_string, CrawlKeyCode
 
 _log = logging.getLogger(__name__)
-_log.setLevel(logging.INFO)
-_log.addHandler(logging.StreamHandler())
 
 # How many seconds to wait after a game ends before attempting to start the
 # game again.
@@ -162,6 +160,8 @@ def main():
             help="The input to send after game start.", default=None)
     parser.add_argument('-d', dest='debug_mode', default=False,
             action='store_true', help="Enable debug output.")
+    parser.add_argument('-o', dest='out_file', metavar="<file>",
+            help="Log all output to a file.", default=None)
     group = parser.add_mutually_exclusive_group()
     group.add_argument('-w', dest='loop_condition', action='store_const',
             const=LoopCondition.WIN, default=LoopCondition.NEVER,
@@ -178,6 +178,13 @@ def main():
 
     if args.debug_mode:
         _log.setLevel(logging.DEBUG)
+    else:
+        _log.setLevel(logging.INFO)
+
+    if args.out_file:
+        _log.addHandler(logging.FileHandler(args.out_file))
+    else:
+        _log.addHandler(logging.StreamHandler())
 
     if args.server.lower() in SERVERS:
         url = SERVERS[args.server.lower()]
