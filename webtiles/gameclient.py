@@ -121,8 +121,8 @@ class GameClient(WebTilesClient):
             except asyncio.CancelledError:
                 return
 
-            except Exception:
-                self.log_error("Unable to send initial input")
+            except Exception as e:
+                self.log_error(f"Unable to send initial input: {e.args[0]}")
 
         elif message['msg'] == 'game_ended':
             reason = "None given"

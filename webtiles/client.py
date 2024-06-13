@@ -271,7 +271,7 @@ class WebTilesClient(WebTilesConnection):
                     if self.stopping:
                         break
 
-                    self.log_error(f"Unable to connect: {e.args[0]}")
+                    self.log_error(f"Unable to connect: {e}", trace=True)
 
                     if self.stop_on_error:
                         self.stop()
@@ -285,18 +285,19 @@ class WebTilesClient(WebTilesConnection):
             except asyncio.CancelledError:
                 raise
 
-            except WebTilesTimeout:
+            except WebTilesTimeout as e:
                 if self.stopping:
                     break
 
-                self.log_error(e.args[0])
+                self.log_error(f"Connection timeout: {e.args[0]}")
 
                 if self.stop_on_error:
                     self.stop()
                     break
 
             except Exception as e:
-                self.log_error(e.args[0], trace=True)
+                self.log_error(f"Connection error: {e.args[0]}",
+                               trace=True)
 
                 if self.stop_on_error:
                     self.stop()
@@ -325,7 +326,7 @@ class WebTilesClient(WebTilesConnection):
                     self.reset()
 
             except Exception as e:
-                self.log_error(f"Unable to read WebSocket", trace=True)
+                self.log_error(f"Unable to read WebSocket: {e.args[0]}", trace=True)
 
                 if self.stop_on_error:
                     self.stop()
@@ -346,8 +347,8 @@ class WebTilesClient(WebTilesConnection):
                     raise
 
                 except Exception as e:
-                    self.log_error("Unable to handle WebSocket message.",
-                            trace=True)
+                    self.log_error(f"Unable to handle WebSocket message: "
+                                   "{e.args[0]}", trace=True)
 
                     if self.stop_on_error:
                         self.stop()
