@@ -128,6 +128,7 @@ class WebTilesConnection():
                 # WebTiles server close the connection if it sees a timeout.
                 # Any such closure will lead to an exception being raised.
                 ping_timeout=None,
+                open_timeout=None,
                 **kwargs)
 
         if username:

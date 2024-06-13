@@ -40,7 +40,7 @@ class WebTilesClient(WebTilesConnection):
 
     def __init__(self, websocket_url, *args, username=None, password=None,
             watch_player=None, play_game=None, stop_on_error=True,
-            reconnect_wait=10, timeout=30, read_wait=0.1, **kwargs):
+            reconnect_wait=10, request_timeout=60, read_wait=0.1, **kwargs):
 
         super().__init__(*args, **kwargs)
 
@@ -60,7 +60,7 @@ class WebTilesClient(WebTilesConnection):
 
         self.stop_on_error = stop_on_error
         self.reconnect_wait = reconnect_wait
-        self.timeout = timeout
+        self.request_timeout = request_timeout
 
     def log_info(self, message, *, debug=False, logger=None):
         """Log an informational message."""
@@ -212,7 +212,7 @@ class WebTilesClient(WebTilesConnection):
 
         if (not self.logged_in
                 and self.login_request_time
-                and ctime - self.login_request_time >= self.timeout):
+                and ctime - self.login_request_time >= self.request_timeout):
             raise WebTilesTimeout("Login request timed out.")
 
         if self.request_player and not self.watching:
@@ -222,7 +222,7 @@ class WebTilesClient(WebTilesConnection):
                 await self.send_watch_player()
                 self.watch_request_time = ctime
             elif (self.watch_request_time
-                and ctime - self.watch_request_time >= self.timeout):
+                and ctime - self.watch_request_time >= self.request_timeout):
                 raise WebTilesTimeout("Watch request timed out.")
 
         if self.logged_in and self.request_game and not self.playing:
@@ -230,7 +230,7 @@ class WebTilesClient(WebTilesConnection):
                 await self.send_play_game()
                 self.play_request_time = ctime
             elif (self.play_request_time
-                    and ctime - self.play_request_time >= self.timeout):
+                    and ctime - self.play_request_time >= self.request_timeout):
                 raise WebTilesTimeout("Play request timed out.")
 
     async def handle_message(self, message):
