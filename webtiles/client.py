@@ -8,12 +8,11 @@ from websockets.exceptions import ConnectionClosed
 from .error import WebTilesError, WebTilesLoginError, WebTilesTimeout
 from .connection import WebTilesConnection
 
-# Websocket urls for the official servers (and CDI).
+# Websocket urls for the official servers.
 SERVERS = {
     'cao'  : 'ws://crawl.akrasiac.org:8080/socket',
     'cbr2' : 'wss://cbro.berotato.org:8443/socket',
     'cdi'  : 'wss://crawl.dcss.io/socket',
-    'cko'  : 'wss://crawl.kelbi.org/socket',
     'cpo'  : 'wss://crawl.project357.org/socket',
     'cue'  : 'wss://underhound.eu:8080/socket',
     'cwz'  : 'ws://webzook.net:8080/socket',
@@ -41,7 +40,7 @@ class WebTilesClient(WebTilesConnection):
 
     def __init__(self, websocket_url, *args, username=None, password=None,
             watch_player=None, play_game=None, stop_on_error=True,
-            reconnect_wait=10, timeout=10, read_wait=0.1, **kwargs):
+            reconnect_wait=10, timeout=30, read_wait=0.1, **kwargs):
 
         super().__init__(*args, **kwargs)
 
