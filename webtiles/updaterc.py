@@ -144,7 +144,7 @@ def main():
             except:
                 sys.exit(1)
 
-    rc_fh = open(rc_file, "rU")
+    rc_fh = open(rc_file)
     rc_text = rc_fh.read()
     _log.info(f"Read {len(rc_text)} bytes from file {rc_file}")
 
