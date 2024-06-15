@@ -10,7 +10,7 @@ from .connection import WebTilesConnection
 
 # Websocket urls for the official servers.
 SERVERS = {
-    'cao'  : 'ws://crawl.akrasiac.org:8080/socket',
+    'cao'  : 'wss://crawl.akrasiac.org:8080/socket',
     'cbr2' : 'wss://cbro.berotato.org:8443/socket',
     'cdi'  : 'wss://crawl.dcss.io/socket',
     'cpo'  : 'wss://crawl.project357.org/socket',
