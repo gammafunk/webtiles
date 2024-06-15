@@ -34,7 +34,7 @@ class RCUpdater(WebTilesClient):
         super().log_info(message, debug=debug, logger=_log, **kwargs)
 
     def log_error(self, message, *, trace=False, **kwargs):
-        super().log_info(message, trace=trace, logger=_log, **kwargs)
+        super().log_error(message, trace=trace, logger=_log, **kwargs)
 
     async def do_rc_updates(self):
         for game in self.matching_games:
