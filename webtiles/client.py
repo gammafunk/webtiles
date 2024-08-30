@@ -13,9 +13,9 @@ SERVERS = {
     'cao'  : 'wss://crawl.akrasiac.org:8080/socket',
     'cbr2' : 'wss://cbro.berotato.org:8443/socket',
     'cdi'  : 'wss://crawl.dcss.io/socket',
+    'cnc'  : 'wss://crawl.nemelex.cards:443/socket',
     'cpo'  : 'wss://crawl.project357.org/socket',
     'cue'  : 'wss://underhound.eu:8080/socket',
-    'cwz'  : 'ws://webzook.net:8080/socket',
     'cxc'  : 'wss://crawl.xtahua.com/socket',
     'lld'  : 'ws://lazy-life.ddo.jp:8080/socket',
 }
