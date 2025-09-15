@@ -193,7 +193,7 @@ class WebTilesClient(WebTilesConnection):
 
         return matching_game
 
-    async def send_play_game(self, game_id=None):
+    async def send_play_game(self, game_id):
 
         if game_id:
             self.request_game = game_id
@@ -227,7 +227,7 @@ class WebTilesClient(WebTilesConnection):
 
         if self.logged_in and self.request_game and not self.playing:
             if not self.play_request_time:
-                await self.send_play_game()
+                await self.send_play_game(self.request_game)
                 self.play_request_time = ctime
             elif (self.play_request_time
                     and ctime - self.play_request_time >= self.request_timeout):
