@@ -211,6 +211,7 @@ class WebTilesConnection():
 
         if message['msg'] == 'watching_started':
             self.watching = True
+            self.playing = False
             self.player = message['username']
             self.reset_game_end()
 
