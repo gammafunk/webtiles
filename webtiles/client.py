@@ -39,7 +39,7 @@ class WebTilesClient(WebTilesConnection):
         self.play_request_time = None
 
     def __init__(self, websocket_url, *args, username=None, password=None,
-            watch_player=None, play_game=None, stop_on_error=True,
+            request_watch=None, request_game=None, stop_on_error=True,
             reconnect_wait=10, request_timeout=60, read_wait=0.1, **kwargs):
 
         super().__init__(*args, **kwargs)
@@ -52,11 +52,11 @@ class WebTilesClient(WebTilesConnection):
         self.password = password
         self.read_wait = read_wait
 
-        if watch_player and play_game:
+        if request_watch and request_game:
             raise WebTilesError("Can't request to both watch and play.")
 
-        self.request_player = watch_player
-        self.request_game = play_game
+        self.request_watch = request_watch
+        self.request_game = request_game
 
         self.stop_on_error = stop_on_error
         self.reconnect_wait = reconnect_wait
@@ -155,15 +155,11 @@ class WebTilesClient(WebTilesConnection):
 
         return self.rcfile_contents
 
-    async def send_watch_player(self, username=None):
+    async def send_watch_player(self, username):
 
-        if username:
-            self.request_player = username
-        elif not self.request_player:
-            raise WebTilesError("No watch username provided.")
+        await super().send_watch_player(username)
 
-        await super().send_watch_player(self.request_player)
-
+        self.request_watch = username
         self.request_game = None
         self.watch_request_time = time.time()
 
@@ -176,7 +172,7 @@ class WebTilesClient(WebTilesConnection):
         matching_game = None
         search_git = lquery == 'git'
         search_trunk = lquery == 'trunk'
-        for game in self.games:
+        for game in self.available_games:
             lgame = game.lower()
             # Exact match, takes priority over substring match
             if (lquery == lgame
@@ -195,14 +191,9 @@ class WebTilesClient(WebTilesConnection):
 
     async def send_play_game(self, game_id):
 
-        if game_id:
-            self.request_game = game_id
-        elif not self.request_game:
-            raise WebTilesError("No game provided.")
-
         await super().send_play_game(game_id)
 
-        self.request_player = None
+        self.request_watch = None
         self.request_game = game_id
         self.play_request_time = time.time()
 
@@ -215,11 +206,11 @@ class WebTilesClient(WebTilesConnection):
                 and ctime - self.login_request_time >= self.request_timeout):
             raise WebTilesTimeout("Login request timed out.")
 
-        if self.request_player and not self.watching:
+        if self.request_watch and not self.watching:
             # We can watch without logging in, but don't attempt to watch if
             # we're in the process of logging in.
             if not self.login_request_time and not self.watch_request_time:
-                await self.send_watch_player()
+                await self.send_watch_player(self.request_watch)
                 self.watch_request_time = ctime
             elif (self.watch_request_time
                 and ctime - self.watch_request_time >= self.request_timeout):

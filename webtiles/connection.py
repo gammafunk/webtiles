@@ -57,12 +57,13 @@ class WebTilesConnection():
         self.username = None
 
         self.rcfile_contents = None
-        self.games = []
+        self.available_games = []
         self.lobby_entries = []
         self.lobby_complete = None
 
-        self.watching = False
         self.player = None
+        self.game = None
+        self.watching = False
         self.playing = False
 
         self.spectators = set()
@@ -195,10 +196,10 @@ class WebTilesConnection():
 
         if message['msg'] == 'set_game_links':
             game_pattern = r'<a href="#play-([^"]+)">'
-            self.games = []
+            self.available_games = []
             for m in re.finditer(game_pattern, message['content']):
                 game_id = m.group(1)
-                self.games.append(game_id)
+                self.available_games.append(game_id)
 
         if message['msg'] == 'lobby_clear':
             self.lobby_entries = []
@@ -210,26 +211,30 @@ class WebTilesConnection():
             self.rcfile_contents = message['contents']
 
         if message['msg'] == 'watching_started':
+            self.player = message['username']
             self.watching = True
             self.playing = False
-            self.player = message['username']
+
             self.reset_game_end()
 
         if message['msg'] == 'update_spectators':
             self.parse_spectator_message(message)
 
         if message['msg'] == 'game_started':
-            self.watching = False
-            self.playing = True
             self.player = self.username
+            self.playing = True
+            self.watching = False
+
             self.reset_game_end()
 
         if (message['msg'] == 'game_ended'
                 or message['msg'] == 'go_lobby'
                 or message['msg'] == 'reload_url'):
+            self.player = None
+            self.game = None
+
             self.watching = False
             self.playing = False
-            self.player = None
 
             if message['msg'] == 'game_ended':
                 self.ended_reason = message['reason']
@@ -352,6 +357,7 @@ class WebTilesConnection():
                     " is being watched.")
 
         await self.send({'msg' : 'go_lobby'})
+        self.player = None
 
     async def send_play_game(self, game_id):
         """Send a request to play the given game, which should be a valid game
@@ -364,6 +370,8 @@ class WebTilesConnection():
             raise WebTilesError("Attempted play a game while already playing.")
 
         await self.send({'msg' : 'play', 'game_id' : game_id})
+        self.player = self.username
+        self.game = game_id
 
     async def send_keycode(self, keycode):
         """Send a keycode game input message. Must be currently playing a
