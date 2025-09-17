@@ -170,21 +170,18 @@ class WebTilesClient(WebTilesConnection):
 
         lquery = query.lower()
         matching_game = None
-        search_git = lquery == 'git'
-        search_trunk = lquery == 'trunk'
+        search_trunk = lquery == 'trunk' or lquery == 'git'
         for game in self.available_games:
             lgame = game.lower()
-            # Exact match, takes priority over substring match
+            # An exact match takes priority over a substring match.
             if (lquery == lgame
-                    or search_git and lgame == 'trunk'
-                    or search_trunk and lgame == 'git'):
+                    or search_trunk and (lgame == 'trunk' or lgame == 'git')):
                 matching_game = game
                 break
-            # Substring match, only the first substring match is used.
+            # Substring match. Only the first substring match is used.
             elif (not matching_game
                     and (lquery in lgame
-                        or search_git and 'trunk' in lgame
-                        or search_trunk and 'git' in lgame)):
+                        or search_trunk and ('trunk' in lgame or 'git' in lgame))):
                 matching_game = game
 
         return matching_game
