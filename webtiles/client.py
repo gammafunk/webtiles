@@ -259,7 +259,7 @@ class WebTilesClient(WebTilesConnection):
                     if self.stopping:
                         break
 
-                    self.log_error(f"Unable to connect: {e}", trace=True)
+                    self.log_error(f"Unable to connect: {e}")
 
                     if self.stop_on_error:
                         self.stop()
