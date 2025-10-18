@@ -82,7 +82,7 @@ class WebTilesConnection():
     async def disconnect(self):
         """Close the websocket if it's open and reset the connection state."""
 
-        if self.websocket and self.websocket.open:
+        if self.websocket:
             await self.websocket.close()
 
         self.reset()
