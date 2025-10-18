@@ -62,7 +62,7 @@ class WebTilesClient(WebTilesConnection):
         self.reconnect_wait = reconnect_wait
         self.request_timeout = request_timeout
 
-    def log_info(self, message, *, debug=False, logger=None):
+    def log_info(self, message, debug=False, logger=None):
         """Log an informational message."""
 
         if not logger:
@@ -73,7 +73,7 @@ class WebTilesClient(WebTilesConnection):
         else:
             logger.info(message)
 
-    def log_error(self, message, *, trace=False, logger=None):
+    def log_error(self, message, trace=False, logger=None):
         """Log an error message to the webtiles logger. If `trace` is True,
         also log the traceback."""
 
