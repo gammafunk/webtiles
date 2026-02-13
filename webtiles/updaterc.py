@@ -51,7 +51,7 @@ class RCUpdater(WebTilesClient):
     async def handle_pre_read(self):
         await super().handle_pre_read()
 
-        if self.logged_in and self.games and not self.matching_games:
+        if self.logged_in and self.update_games and not self.matching_games:
             self.matching_games = []
             for game in self.update_games:
                 matching_game = self.search_games(game)
