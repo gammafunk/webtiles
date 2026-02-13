@@ -51,17 +51,22 @@ class RCUpdater(WebTilesClient):
     async def handle_pre_read(self):
         await super().handle_pre_read()
 
-        if self.logged_in and self.update_games and not self.matching_games:
-            self.matching_games = []
-            for game in self.update_games:
-                matching_game = self.search_games(game)
+        if not (self.logged_in
+                and self.available_games
+                and self.update_games
+                and not self.matching_games):
+            return
 
-                if not matching_game:
-                    raise WebTilesError(f"Game {game} not found on server")
+        self.matching_games = []
+        for game in self.update_games:
+            matching_game = self.search_games(game)
 
-                self.matching_games.append(matching_game)
+            if not matching_game:
+                raise WebTilesError(f"Game {game} not found on server")
 
-            asyncio.ensure_future(self.do_rc_updates())
+            self.matching_games.append(matching_game)
+
+        asyncio.ensure_future(self.do_rc_updates())
 
 
     async def handle_message(self, message):
