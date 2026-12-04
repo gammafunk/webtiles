@@ -12,9 +12,11 @@ from .connection import WebTilesConnection
 SERVERS = {
     'cao'  : 'wss://crawl.akrasiac.org:8443/socket',
     'cbr2' : 'wss://cbro.berotato.org:8443/socket',
+    'cbrg' : 'wss://crawl-br.roguelikes.gg/socket',
     'cdi'  : 'wss://crawl.dcss.io/socket',
     'cnc'  : 'wss://crawl.nemelex.cards:443/socket',
     'cpo'  : 'wss://crawl.project357.org/socket',
+    'crg'  : 'wss://crawl.roguelikes.gg/socket',
     'cue'  : 'wss://underhound.eu:8080/socket',
     'cxc'  : 'wss://crawl.xtahua.com/socket',
     'lld'  : 'ws://lazy-life.ddo.jp:8080/socket',
